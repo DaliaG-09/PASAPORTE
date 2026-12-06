@@ -1,0 +1,31 @@
+# Pasaporte de idiomas
+
+Plataforma personal para aprender inglés y alemán por escenas de viaje, con el estilo de una mesa de verano.
+
+## Qué tiene
+
+- **Mesa**: postales con la siguiente escena de cada idioma, plato de naranjas (escenas selladas), frasco de minutos del día, plan de hoy, racha y objetos con los que se puede jugar (fichas que pronuncian, concha con la frase del día).
+- **Postales**: todas las escenas, con diálogo, audio, frases para repetir y un truco de conversación.
+- **Conversar**: la IA hace el otro papel, corrige y muestra cómo lo diría un nativo.
+- **Tarjetas**: repetición espaciada (cajas 0 a 5).
+- **Series**: preparación antes de ver un episodio y explicación de las frases anotadas.
+
+## Archivos
+
+- `index.html`: estructura de la página.
+- `css/estilo.css`: diseño y animaciones.
+- `js/datos.js`: escenas, frases y ciudades. **Para agregar escenas se edita solo este archivo.**
+- `js/app.js`: lógica de la plataforma.
+- `api/gemini.js`: función de Vercel que conecta con Gemini para conversar y para series.
+
+## Publicar en Vercel
+
+1. En Vercel, importa este repositorio (Add New → Project → `PASAPORTE`). No necesita configuración de build.
+2. En Settings → Environment Variables agrega `GEMINI_API_KEY` con tu clave de Google AI Studio. Opcional: `GEMINI_MODEL` para elegir el modelo (por defecto `gemini-flash-latest`).
+3. Vuelve a desplegar. En Chrome puedes instalarla como app desde la barra de direcciones.
+
+## Guardado
+
+Fuera de claude.ai el progreso se guarda en el navegador. Usa **Descargar respaldo** en la barra lateral de vez en cuando y **Cargar respaldo** para pasarlo a otra computadora.
+
+El audio y el micrófono usan las voces y el reconocimiento de voz de Chrome.

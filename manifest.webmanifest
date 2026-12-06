@@ -1,0 +1,9 @@
+{
+  "name": "Pasaporte de idiomas",
+  "short_name": "Pasaporte",
+  "start_url": "./#ruta",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0C447C",
+  "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
