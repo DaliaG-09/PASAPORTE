@@ -89,9 +89,9 @@ function openUnit(id){const u=UNITS.find(x=>x.id===id),v=$('#v-escena');if(!u){l
 let tts=null,dict=null,sample=null;
 const IN_CLAUDE=!!window.claude;
 // IA: dentro de claude.ai usa a Claude; en tu web usa la función de Vercel (api/gemini.js)
-async function aiText(input,tier){if(sample){const r=await sample(input,{modelTier:tier});return r.text}
+async function aiText(input,tier,json){if(sample){const r=await sample(input,{modelTier:tier});return r.text}
  const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
- const r=await fetch('api/gemini',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs})});
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);let r;try{r=await fetch('api/gemini',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs,json:!!json}),signal:ac.signal})}catch(e){throw{code:e&&e.name==='AbortError'?'timeout':'http'}}finally{clearTimeout(to)}
  if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'http'};const d=await r.json();return d.text||''}
 function pickVoice(l){try{const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(l));return vs.find(v=>/natural|google|online/i.test(v.name))||vs[0]||null}catch(e){return null}}
 function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let rec=null,fin=null,stf=null;
@@ -103,9 +103,23 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
 async function speak(text,l){try{if(tts){await tts.speak(text,{language:l});return}}catch(e){}
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=l==='en'?'en-US':'de-DE';const vv=pickVoice(l);if(vv)u.voice=vv;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
 
-function fillScen(){const l=$('#cLang').value;$('#cScen').innerHTML=UNITS.filter(u=>u.l===l).map(u=>`<option value="${u.id}">Escena: ${esc(u.t)}</option>`).join('')+FREE[l].map((f,i)=>`<option value="free${i}">Libre: ${esc(f[0])}</option>`).join('')}
-let conv=[],cL='en',cSc=null;
-function scenInfo(){const v=$('#cScen').value;const u=UNITS.find(x=>x.id===v);if(u)return{scen:u.scen,role:u.role};const f=FREE[$('#cLang').value][+v.replace('free','')];return{scen:f[0],role:f[1]}}
+function fillScen(){const l=$('#cLang').value,prev=$('#cScen').value;$('#cScen').innerHTML=UNITS.filter(u=>u.l===l).map(u=>`<option value="${u.id}">${esc(u.t)}</option>`).join('')+FREE[l].map((f,i)=>`<option value="free${i}">${esc(f[0])}</option>`).join('');
+ if([...$('#cScen').options].some(o=>o.value===prev))$('#cScen').value=prev;else{const nx=UNITS.find(u=>u.l===l&&!S.done[u.id]);if(nx)$('#cScen').value=nx.id}
+ $$('#cLangs [data-cl]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cl===l)));renderChips();if(!cSc)renderWho()}
+function renderChips(){const l=$('#cLang').value,v=$('#cScen').value;
+ const chip=(id,t,top,done)=>`<button type="button" class="chip ${l}${id===v?' on':''}" data-sc="${id}" aria-pressed="${id===v}"><span class="cimg" aria-hidden="true"></span><span class="ctx"><span class="ctop">${esc(top)}</span><b>${esc(t)}</b></span>${done?'<span class="cdone" aria-label="sellada"></span>':''}</button>`;
+ $('#scenes').innerHTML='<span class="grp">Escenas</span>'+UNITS.filter(u=>u.l===l).map(u=>chip(u.id,SHORT[u.id],(CITY[u.id]||'')+' · '+u.lvl,!!S.done[u.id])).join('')+'<span class="grp">Charla libre</span>'+FREE[l].map((f,i)=>chip('free'+i,f[0],'LIBRE',false)).join('');
+ $$('#scenes [data-sc]').forEach(b=>b.onclick=()=>{$('#cScen').value=b.dataset.sc;renderChips()})}
+$$('#cLangs [data-cl]').forEach(b=>b.onclick=()=>{$('#cLang').value=b.dataset.cl;fillScen()});
+let conv=[],cL='en',cSc=null,busy=false;
+function scenInfo(){const v=$('#cScen').value;const u=UNITS.find(x=>x.id===v);if(u)return{scen:u.scen,role:u.role,city:CITY[u.id]||''};const f=FREE[$('#cLang').value][+v.replace('free','')];return{scen:f[0],role:f[1],city:'CHARLA LIBRE'}}
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function renderWho(){if(!cSc){$('#who').innerHTML=`<span class="av" aria-hidden="true">?</span><div><span class="wtop">ELIGE UNA ESCENA</span><b>¿Con quién hablas hoy?</b><span class="wsub">Elige a la izquierda y dale a «Empezar escena».</span></div>`;
+  $('#chat').innerHTML=`<div class="empty"><svg viewBox="-60 -40 120 80" aria-hidden="true"><use href="#sFi" x="-60" y="-40" width="120" height="80"/></svg><span>La mesa está lista. Elige con quién conversar.</span></div>`;return}
+ const name=cSc.role.replace(/^(un|una|el|la)\s+/i,''),short=cap1(name.split(/,| en | de un| de una/)[0].trim());
+ $('#who').innerHTML=`<span class="av ${cL}" aria-hidden="true">${esc(short.charAt(0))}</span><div><span class="wtop">${esc(cSc.city)} · ${cL==='en'?'INGLÉS':'ALEMÁN'}</span><b>${esc(cap1(name))}</b><span class="wsub">${esc(cSc.scen)}</span></div><button type="button" class="again" id="cAgain">Empezar de nuevo</button>`;
+ $('#cAgain').onclick=()=>{if(!busy)startChat()}}
+function setBusy(b){busy=b;$('#cSend').disabled=b;$('#cStart').disabled=b;$('#cIn').placeholder=b?'Esperando la respuesta…':'Escribe tu respuesta…';$('.charla').classList.toggle('busy',b)}
 function sys(){return `Eres compañero de conversación de Dalia, una estudiante peruana hispanohablante que aprende ${LANGN[cL]}. Nivel aproximado: ${LVL[cL]}. Su problema principal: entiende bastante pero le cuesta armar frases y sostener una conversación.
 Escenario: ${cSc.scen}. Tú haces de: ${cSc.role}. Habla como esa persona, con naturalidad.
 Reglas: responde en ${LANGN[cL]} natural de nivel ${LVL[cL]}, máximo 2 frases cortas, y termina con una pregunta o algo que la invite a seguir. No cambies de escenario.
@@ -113,21 +127,27 @@ Evalúa solo el último mensaje de Dalia (ignora mayúsculas y tildes). Si se en
 Devuelve SOLO un objeto JSON, sin texto antes ni después: {"reply":"tu respuesta en ${LANGN[cL]}","es":"traducción al español de reply","ok":true o false,"fix":"en español, una o dos frases sobre el error principal, o vacío","better":"cómo lo diría un nativo, en ${LANGN[cL]}, o vacío","ideas":["dos respuestas cortas y distintas que Dalia podría darte ahora, en ${LANGN[cL]}"]}`}
 function parse(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))}
 function addMsg(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;$('#chat').append(d);$('#chat').scrollTop=1e9;return d}
+function errText(e){return e&&e.code==='rate_limited'?'Demasiados mensajes seguidos. Espera un minuto.':e&&e.code==='not_granted'?'No diste permiso para usar la IA en esta página.':e&&e.code==='timeout'?'La respuesta tardó demasiado.':e&&e.code==='http'?'No pude conectar con la IA.':'La respuesta llegó incompleta.'}
 async function ask(){
  const msgs=[{role:'user',content:sys()+'\n\nEmpieza tú la escena con una frase corta. Como Dalia aún no ha escrito: ok true, fix y better vacíos.'}].concat(conv);
- const w=addMsg('msg','<span class="mut">escribiendo…</span>');
- try{const r={text:await aiText(msgs,'quick')};w.remove();return parse(r.text)}catch(e){w.remove();$('#cMsg').textContent=e&&e.code==='rate_limited'?'Demasiados mensajes seguidos; espera un minuto.':e&&e.code==='not_granted'?'No diste permiso para usar Claude en esta página.':(e&&e.code==='http'?'No pude conectar con la IA. Revisa tu conexión o la clave de Gemini en Vercel.':'No pude leer la respuesta; intenta enviar otra vez.');return null}}
-function showReply(r){if(!r)return;conv.push({role:'assistant',content:r.reply});
- const d=addMsg('msg',`<div>${esc(r.reply)}</div><div class="small mut es" hidden>${esc(r.es)}</div><div style="display:flex;gap:6px;margin-top:8px"><button class="say">Oír</button><button class="say tr">Traducción</button></div>`);
+ const w=addMsg('msg them typing','<span class="av mini '+cL+'" aria-hidden="true"></span><i></i><i></i><i></i>');
+ try{const t=await aiText(msgs,'quick',true);w.remove();return parse(t)}catch(e){w.remove();return {err:errText(e)}}}
+function failNote(text,retry){const d=addMsg('fix err',`<b>Ups.</b> ${esc(text)} <button type="button">Reintentar</button>`);d.querySelector('button').onclick=()=>{d.remove();retry()}}
+function showReply(r){conv.push({role:'assistant',content:r.reply});
+ const d=addMsg('msg them',`<div class="txt">${esc(r.reply)}</div><div class="es" hidden>${esc(r.es)}</div><div class="acts"><button type="button" class="say">Oír</button><button type="button" class="say tr">Traducción</button></div>`);
  d.querySelector('.say').onclick=()=>speak(r.reply,cL);d.querySelector('.tr').onclick=()=>{const e=d.querySelector('.es');e.hidden=!e.hidden};
  speak(r.reply,cL);
- $('#ideas').innerHTML=(r.ideas||[]).length?'<span class="hand" style="font-size:24px;color:var(--cob)">¿te trabas? ideas:</span>'+r.ideas.map(i=>`<button type="button">${esc(i)}</button>`).join(''):'';
+ $('#ideas').innerHTML=(r.ideas||[]).length?'<span class="ilab">¿te trabas?</span>'+r.ideas.map(i=>`<button type="button">${esc(i)}</button>`).join(''):'';
  $$('#ideas button').forEach(b=>b.onclick=()=>{$('#cIn').value=b.textContent;$('#cIn').focus()})}
-async function startChat(){cL=$('#cLang').value;cSc=scenInfo();conv=[];$('#chat').innerHTML='';$('#ideas').innerHTML='';$('#cMsg').textContent='';$('#cForm').hidden=false;showReply(await ask())}
-$('#cForm').onsubmit=async e=>{e.preventDefault();const t=$('#cIn').value.trim();if(!t||!cSc)return;$('#cIn').value='';$('#ideas').innerHTML='';
- addMsg('msg mine',esc(t));conv.push({role:'user',content:'Dalia: '+t});const r=await ask();if(!r){conv.pop();return}
- if(r.ok&&!r.better)addMsg('fix good','Bien dicho. Así se entiende perfecto.');else addMsg('fix',`${r.fix?esc(r.fix)+'<br>':''}${r.better?'<strong>Un nativo diría:</strong> '+esc(r.better):''}`);
- showReply(r);logMin(cL,2)};
+async function startChat(){if(busy)return;cL=$('#cLang').value;cSc=scenInfo();conv=[];renderWho();$('#chat').innerHTML='';$('#ideas').innerHTML='';$('#cMsg').textContent='';$('#cForm').hidden=false;
+ setBusy(true);const r=await ask();setBusy(false);if(r.err){failNote(r.err,startChat);return}showReply(r);$('#cIn').focus()}
+async function send(t){if(busy||!t||!cSc)return;$('#ideas').innerHTML='';const mine=addMsg('msg mine',esc(t));conv.push({role:'user',content:'Dalia: '+t});
+ setBusy(true);const r=await ask();setBusy(false);
+ if(r.err){conv.pop();mine.remove();$('#cIn').value=t;failNote(r.err,()=>{$('#cIn').value='';send(t)});return}
+ if(r.ok&&!r.better)addMsg('fix good','<b>¡Bien dicho!</b> Así se entiende perfecto.');else addMsg('fix',`<b>Un nativo diría</b>${r.better?`<span class="better">${esc(r.better)}</span>`:''}${r.fix?`<span class="why">${esc(r.fix)}</span>`:''}`);
+ showReply(r);logMin(cL,2);$('#cIn').focus()}
+$('#cForm').onsubmit=e=>{e.preventDefault();const t=$('#cIn').value.trim();if(!t||busy)return;$('#cIn').value='';send(t)};
+$('#cIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cForm').requestSubmit()}};
 $('#cLang').onchange=fillScen;$('#cStart').onclick=startChat;
 $('#mic').onclick=()=>{if(!dict)return;if($('#mic').classList.contains('listening')){dict.stop().catch(()=>{});return}dict.start().catch(()=>{$('#mic').hidden=true})};
 
@@ -147,7 +167,7 @@ async function seriesAsk(prep){const l=$('#sL').value,show=$('#sShow').value.tri
  if(prep&&!show){out.innerHTML='<p class="mut">Escribe qué vas a ver.</p>';return}if(!prep&&!ph){out.innerHTML='<p class="mut">Pega al menos una frase.</p>';return}
  out.innerHTML='<p class="hand" style="font-size:26px">pensando…</p>';
  const task=prep?`Dalia va a ver "${show}" en ${LANGN[l]} (nivel ${LVL[l]}). Dale 8 expresiones coloquiales que probablemente escuche en ese tipo de serie y que le sirvan para conversar en la vida diaria. No inventes diálogos de la serie ni cites el guion.`:`Dalia vio "${show||'una serie'}" en ${LANGN[l]} (nivel ${LVL[l]}) y anotó estas frases:\n${ph}\nExplica cada una. Si alguna está mal copiada, escribe la versión correcta en "phrase" y dilo en "note".`;
- try{const r={text:await aiText(task+'\nDevuelve SOLO JSON: {"items":[{"phrase":"en '+LANGN[l]+'","meaning":"significado en español","note":"en español, cuándo se usa o un ejemplo corto"}]}','default')};const j=parse(r.text);
+ try{const r={text:await aiText(task+'\nDevuelve SOLO JSON: {"items":[{"phrase":"en '+LANGN[l]+'","meaning":"significado en español","note":"en español, cuándo se usa o un ejemplo corto"}]}','default',true)};const j=parse(r.text);
   out.innerHTML=`<h3 class="hand" style="font-size:34px;color:var(--cob);margin-top:18px">${prep?'Para tener en el oído':'Tus frases'}</h3>${(j.items||[]).map((it,i)=>`<div class="chunk"><div><strong>${esc(it.phrase)}</strong> · ${esc(it.meaning)}<div class="small mut">${esc(it.note)}</div></div><div style="display:flex;gap:6px"><button class="say" data-p="${i}">Oír</button><button class="say" data-a="${i}">A tarjetas</button></div></div>`).join('')}`;
   out.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>speak(j.items[b.dataset.p].phrase,l));
   out.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const it=j.items[b.dataset.a];S.cards.push({id:'s'+Date.now()+b.dataset.a,f:String(it.phrase),b:String(it.meaning),l,box:0,due:dk()});b.textContent='Agregada';b.disabled=true;save();renderCards()});
@@ -168,7 +188,7 @@ $('#saveNote').textContent=IN_CLAUDE?'Tu progreso se guarda en este navegador.':
  try{tts=await window.claude?.use('tts')}catch(e){}
  try{sample=await window.claude?.use('sample')}catch(e){}
  try{dict=await window.claude?.use('dictation')}catch(e){}
- try{if(!dict)dict=webDict();if(dict){$('#mic').hidden=false;dict.onFinal(({text})=>{$('#cIn').value=($('#cIn').value+' '+text).trim()});dict.onState(({state})=>{$('#mic').classList.toggle('listening',state==='listening');$('#mic').textContent=state==='listening'?'Detener':'Hablar'})}}catch(e){}
+ try{if(!dict)dict=webDict();if(dict){$('#mic').hidden=false;dict.onFinal(({text})=>{$('#cIn').value=($('#cIn').value+' '+text).trim()});dict.onState(({state})=>{$('#mic').classList.toggle('listening',state==='listening');$('#mic').setAttribute('aria-label',state==='listening'?'Detener':'Hablar')})}}catch(e){}
  try{const db=await window.claude?.use('db'),user=await window.claude?.use('user');const id=user&&await user.id();
   if(db&&id){const r=db.doc('data/users/'+id+'/progress');const snap=await r.get();
    if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en'}}

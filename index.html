@@ -69,27 +69,26 @@
 <section class="v" id="v-escena"></section>
 
 <section class="v" id="v-conversar">
-  <div class="cv">
-    <div>
-      <div class="paper" style="padding:20px;transform:rotate(-1deg)">
-        <h2 class="hand" style="font-size:44px;color:var(--cob)">Conversar</h2>
-        <p class="small">Claude hace el otro papel. Respondes como puedas: te corrige y te dice cómo lo diría un nativo.</p>
-        <label class="type small" for="cLang">IDIOMA</label><select id="cLang"><option value="en">Inglés</option><option value="de">Alemán</option></select>
-        <label class="type small" for="cScen">ESCENA</label><select id="cScen"></select>
-        <button class="btn pri" id="cStart" style="width:100%">Empezar</button>
-        <p class="small" id="cMsg" style="margin:8px 0 0;color:#b23a26"></p>
-      </div>
-      <svg width="110" height="110" style="margin:18px 0 0 40px;display:block;transform:rotate(12deg)" aria-hidden="true"><use href="#sEy"/></svg>
+  <div class="cafe">
+    <div class="carta">
+      <h2>Conversar</h2>
+      <p>El personaje te habla, respondes como puedas y te muestro cómo lo diría un nativo.</p>
+      <div class="langs" id="cLangs"><button type="button" class="lst en" data-cl="en">Inglés</button><button type="button" class="lst de" data-cl="de">Alemán</button></div>
+      <select id="cLang" class="sr" aria-label="Idioma"><option value="en">Inglés</option><option value="de">Alemán</option></select>
+      <select id="cScen" class="sr" aria-label="Escena"></select>
+      <div class="scenes" id="scenes"></div>
+      <button class="btn pri" id="cStart">Empezar escena</button>
     </div>
-    <div class="paper book">
-      <div class="top"></div>
-      <div class="chat" id="chat" aria-live="polite"><p class="mut hand" style="font-size:30px;margin:auto;text-align:center">Elige una escena y empieza</p></div>
+    <div class="charla">
+      <div class="who" id="who"></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
       <div class="ideas" id="ideas"></div>
       <form class="compose" id="cForm" hidden>
         <textarea id="cIn" placeholder="Escribe tu respuesta…" aria-label="Tu respuesta"></textarea>
-        <button type="button" class="btn" id="mic" hidden>Hablar</button>
-        <button class="btn pri" type="submit">Enviar</button>
+        <button type="button" class="mic" id="mic" hidden aria-label="Hablar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="send" type="submit" id="cSend">Enviar</button>
       </form>
+      <p class="cmsg" id="cMsg"></p>
     </div>
   </div>
 </section>
