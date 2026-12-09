@@ -29,7 +29,6 @@ function photo(L){const a=L==='en'?'#378ADD':'#E24B4A',b=L==='en'?'#185FA5':'#A3
 function pcard(u,i,showMark){const L=u.l,done=S.done[u.id];return `<button class="pc2 ${L}" data-go="${u.id}" style="--r:${ROT[i%6]}deg;animation-delay:${i*130}ms" aria-label="${esc(u.t)}${done?', sellada':''}">
  <div class="ph">${photo(L)}</div><span class="city">${CITY[u.id]||''}</span><b>${esc(SHORT[u.id])}</b><span class="small" style="color:#5b6488;font-family:Lora,Georgia,serif">${esc(u.t)} · ${u.lvl}</span>
  ${showMark&&done?`<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="4" style="color:var(--c)" opacity=".85"/><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" style="color:var(--c)" stroke-width="1.5" opacity=".85"/><text x="50" y="56" text-anchor="middle" font-family="Special Elite" font-size="15" fill="currentColor" style="color:var(--c)">SELLADA</text></svg>`:''}</button>`}
-function dcard(u,still){const L=u.l;return `<button class="dc ${L}${still?' still':''}" data-go="${u.id}" aria-label="${esc(u.t)}"><div class="ph">${photo(L)}</div><span class="city">${CITY[u.id]||''}</span><b>${esc(SHORT[u.id])}</b><span class="lvl">${u.lvl} · ${L==='en'?'inglés':'alemán'}</span></button>`}
 function initJar(){$('#jar').innerHTML=`<defs><clipPath id="jc"><rect x="20" y="34" width="120" height="156" rx="14"/></clipPath></defs>
  <rect x="20" y="34" width="120" height="156" rx="14" fill="#E6F1FB" stroke="#0C447C" stroke-width="3"/>
  <g clip-path="url(#jc)"><g id="liq" style="transform:translateY(190px);transition:transform 1.1s cubic-bezier(.3,1.4,.5,1)">
@@ -39,25 +38,51 @@ function initJar(){$('#jar').innerHTML=`<defs><clipPath id="jc"><rect x="20" y="
  <rect x="20" y="34" width="120" height="156" rx="14" fill="none" stroke="#0C447C" stroke-width="3"/><rect x="32" y="46" width="9" height="100" rx="4.5" fill="#fff" opacity=".55"/>
  <g class="lid"><rect x="12" y="18" width="136" height="22" fill="#185FA5"/><rect x="12" y="18" width="136" height="6" fill="#0C447C"/></g>
  <text id="jarTxt" x="80" y="172" text-anchor="middle" font-family="Lora,Georgia,serif" font-size="24" fill="#fff">0 min</text>`}
-let prevSealed=0,firstHome=true;
-function renderHome(){const today=S.log[dk()]||{en:0,de:0,se:0};const tm=Math.round(today.en+today.de+today.se);
- const sk=streak();countTo($('#streak'),sk);$('#dias').textContent=sk===1?'día':'días';
- const hr=new Date().getHours();$('#hello').textContent=(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches')+', Dalia';
+let firstHome=true;
+const DIAS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'],MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+function solRacha(sk){let s='';for(let i=0;i<12;i++){const on=i<Math.min(sk,12);s+=`<path d="M-10 -58 L0 -${i%2?84:96} L10 -58Z" transform="rotate(${i*30})" fill="${on?'#EF9F27':'#FAEEDA'}" stroke="${on?'#D85A30':'#e4dccb'}" stroke-width="2"/>`}
+ return `<g class="rays">${s}</g><circle r="54" fill="#FAC775" stroke="#EF9F27" stroke-width="4"/><path d="M8 -44 A46 46 0 1 0 8 44 A34 34 0 1 1 8 -44Z" fill="#185FA5"/><path d="M-26 -8 q6 6 12 0" fill="none" stroke="#FAEEDA" stroke-width="3" stroke-linecap="round"/><path d="M-30 20 q8 4 16 -2" fill="none" stroke="#FAEEDA" stroke-width="3" stroke-linecap="round"/>`}
+function npc(u,i){const L=u.l;return `<button class="npc ${L}${firstHome?' entra':''}" data-go="escena-${u.id}" style="--r:${i?4:-5}deg;--i:${i}" aria-label="${esc(u.t)}">
+ <span class="cinta" aria-hidden="true"></span><span class="ph">${photo(L)}</span>
+ <span class="city">${CITY[u.id]||''} · ${u.lvl}</span><b>${esc(SHORT[u.id])}</b><span class="desc">${esc(u.t)}</span>
+ <span class="estampilla" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#${L==='en'?'sOr':'sLe'}" x="4" y="4" width="32" height="32"/></svg></span></button>`}
+function frasesTodas(){return UNITS.flatMap(u=>u.c.map(c=>({f:c[0],b:c[1],l:u.l})))}
+let fraseIx=null;
+function renderFrase(){const all=frasesTodas();if(fraseIx===null){let h=0;for(const ch of dk())h=(h*31+ch.charCodeAt(0))>>>0;fraseIx=h%all.length}
+ const c=all[fraseIx%all.length],have=S.cards.some(k=>k.f===c.f);
+ $('#frase').innerHTML=`<span class="cinta" aria-hidden="true"></span><b>Frase del día · ${c.l==='en'?'inglés':'alemán'}</b><span class="fr">${esc(c.f)}</span><span class="es">${esc(c.b)}</span>
+ <span class="facts"><button type="button" id="fOir">Oír</button><button type="button" id="fAdd"${have?' disabled':''}>${have?'Ya está en tarjetas':'A tarjetas'}</button><button type="button" id="fOtra">Otra</button></span>`;
+ $('#fOir').onclick=()=>speak(c.f,c.l);
+ $('#fAdd').onclick=e=>{if(!S.cards.some(k=>k.f===c.f))S.cards.push({id:'d'+Date.now(),f:c.f,b:c.b,l:c.l,box:0,due:dk()});save();e.target.textContent='Ya está en tarjetas';e.target.disabled=true};
+ $('#fOtra').onclick=()=>{fraseIx++;const n=$('#frase');n.classList.remove('nueva');void n.offsetWidth;n.classList.add('nueva');renderFrase()}}
+function renderHome(){const today=S.log[dk()]||{en:0,de:0,se:0};const tm=Math.round(today.en+today.de+today.se),sk=streak();
+ countTo($('#streak'),sk);$('#dias').textContent=sk===1?'día':'días';
+ countTo($('#sunN'),sk);$('#sunDias').textContent=sk===1?'día':'días';$('#solRacha').innerHTML=solRacha(sk);
+ const now=new Date(),hr=now.getHours();$('#hello').textContent=(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches')+', Dalia';
+ $('#fecha').innerHTML=`<span>${DIAS[now.getDay()]}</span><b>${now.getDate()}</b><span>${MESES[now.getMonth()]}</span>`;
  const due=S.cards.filter(c=>c.due<=dk()).length;
  const nextEn=UNITS.find(u=>u.l==='en'&&!S.done[u.id]),nextDe=UNITS.find(u=>u.l==='de'&&!S.done[u.id]);
  S.checks=S.checks||{};const ck=S.checks[dk()]||{};
- const it=[[`Inglés · ${nextEn?esc(SHORT[nextEn.id])+' + Claude':'conversación libre'} · 40 min`,today.en>=40],[`Alemán · ${nextDe?esc(SHORT[nextDe.id]):'conversación libre'} · 20 min`,today.de>=20],[`Tarjetas · ${due} por repasar`,due===0&&S.cards.length>0],['Series · un episodio (opcional)',today.se>=10]];
- $('#plan').innerHTML=it.map(([t,ok],i)=>`<li class="${ok||ck[i]?'ok':''}"><button class="ck" data-ck="${i}" aria-label="Marcar como hecho" aria-pressed="${!!(ok||ck[i])}"></button><span>${t}</span></li>`).join('');
- $$('#plan [data-ck]').forEach(b=>b.onclick=()=>{const k=dk(),i=b.dataset.ck;S.checks[k]=S.checks[k]||{};S.checks[k][i]=!S.checks[k][i];for(const d in S.checks)if(d<addDays(-7))delete S.checks[d];save();renderHome();const nb=$(`#plan [data-ck="${i}"]`);if(nb)nb.classList.add('pop')});
- const sealed=Object.keys(S.done).length,spots=[[90,98],[148,92],[118,146],[76,150],[160,150],[120,64],[66,112],[174,118],[100,180],[142,186]];
- $('#plate').innerHTML=`<ellipse cx="120" cy="232" rx="100" ry="8" fill="#0C447C" opacity=".12"/><circle cx="120" cy="120" r="112" fill="#185FA5"/><circle cx="120" cy="120" r="88" fill="#fff"/><circle cx="120" cy="120" r="88" fill="none" stroke="#B5D4F4" stroke-width="2" stroke-dasharray="3 6"/>`+(sealed?spots.slice(0,Math.min(sealed,10)).map(([x,y],i)=>`<g class="${i>=prevSealed?'roll':''}" style="animation-delay:${Math.max(0,i-prevSealed)*140}ms"><use href="#sOr" x="${x-30}" y="${y-30}" width="60" height="60" transform="rotate(${i*37} ${x} ${y})"/></g>`).join(''):`<text x="120" y="126" text-anchor="middle" font-family="Lora,Georgia,serif" font-size="22" fill="#85B7EB">plato vacío</text>`);
- prevSealed=sealed;
- $('#plateCap').textContent=sealed===1?'1 escena sellada':`${sealed} escenas selladas`;
+ const B=[
+  {t:'en',sub:'INGLÉS · 40 MIN',title:nextEn?SHORT[nextEn.id]+' + conversar':'Charla libre',go:nextEn?'escena-'+nextEn.id:'conversar',p:today.en/40,auto:today.en>=40},
+  {t:'de',sub:'ALEMÁN · 20 MIN',title:nextDe?SHORT[nextDe.id]:'Charla libre',go:nextDe?'escena-'+nextDe.id:'conversar',p:today.de/20,auto:today.de>=20},
+  {t:'ca',sub:'TARJETAS · REPASO',title:due?`${due} por repasar`:(S.cards.length?'Todo repasado':'Aún sin tarjetas'),go:'tarjetas',p:due?0:(S.cards.length?1:0),auto:due===0&&S.cards.length>0},
+  {t:'se',sub:'SERIES · OPCIONAL',title:'Un episodio',go:'series',p:today.se/10,auto:today.se>=10}];
+ $('#boletos').innerHTML=B.map((b,i)=>{const done=b.auto||!!ck[i];return `<div class="boleto t-${b.t}${done?' hecho':''}${firstHome?' entra':''}" style="--i:${i}">
+  <button type="button" class="bmain" data-go="${b.go}"><span class="bsub">BOLETO · ${b.sub}</span><b>${esc(b.title)}</b><span class="bbar"><i style="width:${Math.round(Math.min(1,b.p)*100)}%"></i></span></button>
+  <button type="button" class="btalon" data-ck="${i}" aria-pressed="${done}" aria-label="Marcar como hecho"><span>${i+1}</span></button>
+  ${done?'<span class="bsello" aria-hidden="true">HECHO</span>':''}</div>`}).join('');
+ $$('#boletos .bmain').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
+ $$('#boletos .btalon').forEach(b=>b.onclick=()=>{const k=dk(),i=b.dataset.ck;S.checks[k]=S.checks[k]||{};S.checks[k][i]=!S.checks[k][i];for(const d in S.checks)if(d<addDays(-7))delete S.checks[d];save();renderHome();const nb=$(`#boletos [data-ck="${i}"]`);if(nb&&S.checks[k][i])nb.closest('.boleto').classList.add('perfora')});
  const f=Math.min(1,tm/60),lvl=190-150*f;$('#liq').style.transform=`translateY(${lvl}px)`;$('#jarTxt').textContent=`${tm} min`;$('#jarTxt').setAttribute('fill',lvl<150?'#fff':'#0C447C');
- $('#jarCap').textContent=f>=1?'¡frasco lleno!':`de 60 min hoy`;
- $('#cardEn').innerHTML=nextEn?dcard(nextEn,!firstHome):'';$('#cardDe').innerHTML=nextDe?dcard(nextDe,!firstHome):'';
- firstHome=false;
- $$('#v-ruta [data-go]').forEach(b=>b.onclick=()=>location.hash='escena-'+b.dataset.go)}
+ $('#jarCap').textContent=f>=1?'¡frasco lleno!':`${tm} de 60 min`;
+ $('#next').innerHTML=(nextEn?npc(nextEn,0):'')+(nextDe?npc(nextDe,1):'')||'<p class="hand">¡Sellaste todas las escenas!</p>';
+ const n=Object.keys(S.done).length;
+ $('#sellos').innerHTML=UNITS.map((u,i)=>{const ok=!!S.done[u.id];return `<button type="button" class="sello ${u.l}${ok?' ok':''}" data-go="escena-${u.id}" style="--i:${i}" aria-label="${esc(u.t)}${ok?', sellada':''}">${ok?`<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#${u.l==='en'?'sOr':'sLe'}" x="2" y="2" width="36" height="36"/></svg>`:''}<span>${esc(SHORT[u.id])}</span></button>`}).join('');
+ $('#selCap').innerHTML=`mis sellos: <b>${n}</b> de ${UNITS.length}`;
+ $$('#next [data-go],#sellos [data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
+ renderFrase();
+ firstHome=false}
 function renderAll(){for(const L of ['en','de']){const box=$(L==='en'?'#allEn':'#allDe');box.innerHTML=UNITS.filter(u=>u.l===L).map((u,i)=>pcard(u,i,true)).join('');}
  $$('#v-postales [data-go]').forEach(b=>b.onclick=()=>location.hash='escena-'+b.dataset.go)}
 initJar();
@@ -199,9 +224,9 @@ $('#saveNote').textContent=IN_CLAUDE?'Tu progreso se guarda en este navegador.':
 $('#bkDown').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasaporte-respaldo-'+dk()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 $('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{}};save();route();$('#saveNote').textContent='Respaldo cargado.'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
 
-// ---- Mesa viva: parallax, fichas, estrella, arándanos, pez y concha ----
-const MESA=$('.D');let pxRaf=0;
-window.addEventListener('pointermove',e=>{if(pxRaf||!MESA)return;pxRaf=requestAnimationFrame(()=>{pxRaf=0;const r=MESA.getBoundingClientRect();if(!r.width)return;MESA.style.setProperty('--px',(((e.clientX-r.left)/r.width-.5)*2).toFixed(3));MESA.style.setProperty('--py',(((e.clientY-r.top)/r.height-.5)*2).toFixed(3))})});
+// ---- Cuaderno vivo: profundidad, fichas, estrella y pez ----
+const LIBRO=$('#libro');let pxRaf=0;
+window.addEventListener('pointermove',e=>{if(pxRaf||!LIBRO)return;pxRaf=requestAnimationFrame(()=>{pxRaf=0;const r=LIBRO.getBoundingClientRect();if(!r.width)return;LIBRO.style.setProperty('--px',(((e.clientX-r.left)/r.width-.5)*2).toFixed(3));LIBRO.style.setProperty('--py',(((e.clientY-r.top)/r.height-.5)*2).toFixed(3))})});
 const PTS={H:4,E:1,L:1,O:1,A:1};let palabra='HELLO';
 function fichas(anim){$('#fichas').innerHTML=palabra.split('').map((ch,i)=>`<span class="${anim?'flip':''}" style="animation-delay:${i*70}ms">${ch}<small>${PTS[ch]||1}</small></span>`).join('')}
 fichas(false);
@@ -209,11 +234,5 @@ const tocaFichas=()=>{palabra=palabra==='HELLO'?'HALLO':'HELLO';fichas(true);spe
 $('#fichas').onclick=tocaFichas;$('#fichas').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tocaFichas()}};
 const once=(el,cls)=>{el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
 $('#estrella').onclick=()=>once($('#estrella'),'gira');
-$('#arandanos').onclick=()=>once($('#arandanos'),'rueda');
 $('#pez').onclick=()=>{once($('#pez'),'sopla');speak('Blub!','en')};
-$('#concha').onclick=()=>{const all=UNITS.flatMap(u=>u.c.map(c=>({f:c[0],b:c[1],l:u.l})));const c=all[Math.floor(Math.random()*all.length)];const n=$('#nota');
- n.hidden=false;n.innerHTML=`<b>Frase del día · ${c.l==='en'?'inglés':'alemán'}</b><span class="fr">${esc(c.f)}</span><span class="es">${esc(c.b)}</span><span class="row"><button id="nOir">Oír</button><button id="nAdd">A tarjetas</button><button id="nX">Cerrar</button></span>`;
- speak(c.f,c.l);$('#nOir').onclick=()=>speak(c.f,c.l);$('#nX').onclick=()=>{n.hidden=true};
- $('#nAdd').onclick=e=>{if(!S.cards.some(k=>k.f===c.f))S.cards.push({id:'d'+Date.now(),f:c.f,b:c.b,l:c.l,box:0,due:dk()});save();e.target.textContent='Agregada';e.target.disabled=true}};
-
 }

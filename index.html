@@ -37,28 +37,47 @@
 </aside>
 <main>
 <section class="v" id="v-ruta">
-  <div class="toldo" aria-hidden="true"></div>
-  <div class="D">
-    <h1 id="hello">Buenos días, Dalia</h1>
-    <svg id="eye" class="ojo" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#185FA5"/><circle r="28" fill="#fff"/><g id="pupil"><circle r="18" fill="#85B7EB"/><circle r="9" fill="#042C53"/><circle cx="-4" cy="-4" r="3" fill="#fff"/></g><ellipse class="lidE" rx="30" ry="30" fill="#185FA5"/></svg>
-    <div id="cardEn" style="display:contents"></div>
-    <div id="cardDe" style="display:contents"></div>
-    <div class="plato"><svg id="plate" viewBox="0 0 240 240" aria-hidden="true"></svg><div class="cap" id="plateCap"></div></div>
-    <div class="frasco" id="frasco" role="button" tabindex="0" aria-label="Frasco de minutos: toca para anotar tiempo"><svg id="jar" viewBox="0 0 160 200" aria-hidden="true"></svg>
-      <div class="pop2" id="pop2"><span>Anotar tiempo extra</span><button data-log="en">+10 inglés</button><button data-log="de">+10 alemán</button><button data-log="se">+10 series</button></div><span id="jarCap" hidden></span></div>
-    <div class="planD"><h3>Plan de hoy</h3><ul class="plan" id="plan"></ul></div>
-    <svg class="limon sway" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sLe" x="-50" y="-50" width="100" height="100"/></svg>
-    <svg class="dz lazo flutter" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sBo" x="-50" y="-50" width="100" height="100"/></svg>
-    <button class="dz pez" id="pez" aria-label="Pececito"><svg viewBox="-60 -40 120 80" aria-hidden="true"><use href="#sFi" x="-60" y="-40" width="120" height="80"/></svg><i class="burb"></i><i class="burb"></i><i class="burb"></i></button>
-    <div class="dz fichas" id="fichas" role="button" tabindex="0" aria-label="Fichas: toca para escuchar la palabra"></div>
-    <button class="dz estrella" id="estrella" aria-label="Estrella de mar"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sSt" x="-50" y="-50" width="100" height="100"/></svg></button>
-    <span class="dz etiqueta">poco a poco · step by step</span>
-    <button class="dz arandanos" id="arandanos" aria-label="Arándanos"><svg viewBox="0 0 100 60" aria-hidden="true"><use href="#sBb" x="0" y="10" width="44" height="44"/><use href="#sBb" x="30" y="0" width="40" height="40"/><use href="#sBb" x="54" y="16" width="42" height="42"/></svg></button>
-    <button class="dz concha" id="concha" aria-label="Concha: frase del día"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sSh" x="-50" y="-50" width="100" height="100"/></svg><span class="tip2">frase del día</span></button>
-    <div class="dz nota" id="nota" hidden></div>
-
+  <div class="libro" id="libro">
+    <span class="washi w1" aria-hidden="true"></span><span class="washi w2" aria-hidden="true"></span><span class="washi w3" aria-hidden="true"></span><span class="washi w4" aria-hidden="true"></span>
+    <div class="pag izq">
+      <header class="phead">
+        <div><span class="saludo" id="hello">Buenas tardes, Dalia</span><h1>Mi viaje de hoy</h1></div>
+        <div class="matasello" id="fecha" aria-label="Fecha de hoy"></div>
+      </header>
+      <div class="boletos" id="boletos"></div>
+      <div class="pie">
+        <div class="frasco sticker" id="frasco" role="button" tabindex="0" aria-label="Frasco de minutos: toca para anotar tiempo">
+          <svg id="jar" viewBox="0 0 160 200" aria-hidden="true"></svg>
+          <span class="scap" id="jarCap"></span>
+          <div class="pop2" id="pop2"><span>Anotar tiempo extra</span><button type="button" data-log="en">+10 inglés</button><button type="button" data-log="de">+10 alemán</button><button type="button" data-log="se">+10 series</button></div>
+        </div>
+        <div class="solcito sticker" aria-label="Racha de días seguidos">
+          <svg id="solRacha" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+          <span class="scap"><b id="sunN">0</b> <span id="sunDias">días</span> de racha</span>
+        </div>
+        <svg id="eye" class="ojo sticker" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" fill="#185FA5"/><circle r="28" fill="#fff"/><g id="pupil"><circle r="18" fill="#85B7EB"/><circle r="9" fill="#042C53"/><circle cx="-4" cy="-4" r="3" fill="#fff"/></g><ellipse class="lidE" rx="30" ry="30" fill="#185FA5"/></svg>
+        <svg class="limon sticker sway" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sLe" x="-50" y="-50" width="100" height="100"/></svg>
+      </div>
+      <svg class="lazo sticker flutter" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sBo" x="-50" y="-50" width="100" height="100"/></svg>
+    </div>
+    <div class="lomo" aria-hidden="true"></div>
+    <div class="pag der">
+      <header class="phead">
+        <h2>Postales y sellos</h2>
+        <div class="fichas" id="fichas" role="button" tabindex="0" aria-label="Fichas: toca para escuchar la palabra"></div>
+      </header>
+      <div class="postales" id="next"></div>
+      <div class="coleccion">
+        <div class="sellos" id="sellos"></div>
+        <span class="selcap" id="selCap"></span>
+      </div>
+      <div class="frase" id="frase"></div>
+      <button class="estrella sticker" id="estrella" aria-label="Estrella de mar"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sSt" x="-50" y="-50" width="100" height="100"/></svg></button>
+      <button class="pez" id="pez" aria-label="Pececito"><svg viewBox="-60 -40 120 80" aria-hidden="true"><use href="#sFi" x="-60" y="-40" width="120" height="80"/></svg><i class="burb"></i><i class="burb"></i><i class="burb"></i></button>
+    </div>
   </div>
 </section>
+
 <section class="v" id="v-postales">
   <h2 style="font-family:Lora,Georgia,serif;font-weight:500;font-size:48px;color:#0C447C;padding-top:34px">Todas tus postales</h2>
   <p style="font-family:Lora,Georgia,serif;margin:4px 0 0;color:#0C447C">Las selladas llevan matasellos. Toca cualquiera para entrar.</p>
