@@ -135,3 +135,30 @@ var HIST = [
  g:{"zuerst":"primero","Brötchen":"panecillo","fahre":"voy (en vehículo)","Uni":"universidad","lerne":"estudio, aprendo","Mittag":"mediodía","Freundin":"amiga","Nachmittag":"tarde","Bibliothek":"biblioteca","koche":"cocino","Nudeln":"fideos","ins Bett":"a la cama"},
  q:[["Wann steht sie auf?",["Um sieben Uhr","Um elf Uhr","Um neun Uhr"],0],["Wie fährt sie zur Uni?",["Mit dem Bus","Mit dem Fahrrad","Zu Fuß"],0],["Was macht sie am Abend?",["Sie kocht und sieht eine Serie","Sie liest in der Bibliothek","Sie trinkt Tee"],0]]}
 ];
+
+// ---- Plan hasta diciembre de 2028 ----
+// Minutos por día (lunes a domingo). Cada bloque: [minutos, actividad, sección a la que lleva].
+var PLAN = {
+ inicio:"2026-12-14", fin:"2028-12-17",
+ metas:{en:{lvl:"B2", h:450, por:"bachiller (UCSUR)"}, de:{lvl:"B1", h:340, por:"egreso (confirma el nivel con tu Escuela)"}},
+ semana:[
+  {en:[[10,"Escuchar: historia del día","historias"],[30,"Hablar: escena + conversar","ruta"]], de:[[20,"Historia o escena","historias"]]},
+  {en:[[25,"Hablar: conversar con Claude","conversar"],[15,"Repasar tarjetas y errores","tarjetas"]], de:[[20,"Escena + frases en voz alta","postales"]]},
+  {en:[[10,"Escuchar: historia","historias"],[20,"Hablar: escena nueva","postales"]], de:[[10,"Historia","historias"],[20,"Conversar en alemán","conversar"]]},
+  {en:[[10,"Escuchar: historia","historias"],[30,"Hablar: escena + conversar","ruta"]], de:[[20,"Historia o escena","historias"]]},
+  {en:[[15,"Hablar: charla libre","conversar"],[15,"Repasar tarjetas y errores","tarjetas"]], de:[[20,"Repasar tarjetas","tarjetas"]]},
+  {en:[[40,"Series: un episodio dos veces","series"],[30,"Charla libre larga","conversar"]], de:[[30,"Nicos Weg o Easy German","series"]]},
+  {en:[[20,"Repaso suave + banco de errores","tarjetas"]], de:[[20,"Repaso suave + historia corta","historias"]]}
+ ],
+ intensivo:{en:[10,"Extra de verano: historia nueva","historias"], de:[30,"Extra de verano: alemán intensivo","historias"]},
+ examen:{en:[[15,"Mínimo: tarjetas + una frase en voz alta","tarjetas"]], de:[[10,"Mínimo: una historia corta","historias"]]},
+ fases:[
+  {n:"Arranque", ini:"2026-12-14", fin:"2027-01-03", en:"Crear el hábito y destrabar el habla: responder con frases completas.", de:"Saludos, presentarte y las primeras escenas A1."},
+  {n:"Verano intensivo 1", ini:"2027-01-04", fin:"2027-03-28", int:true, en:"A2 sólido al hablar: sostener charlas de 5 minutos.", de:"A1 completo: entender y decir lo básico de un viaje.", hito:"Fin del verano: alemán A1"},
+  {n:"Ciclo 2027-1", ini:"2027-03-29", fin:"2027-07-25", en:"B1: contar, opinar y resolver problemas. Practicar el formato del examen.", de:"Avanzar hacia A2.", hito:"Julio 2027: rendir el certificado B1 de inglés"},
+  {n:"Ciclo 2027-2", ini:"2027-07-26", fin:"2027-12-19", en:"B1+ rumbo a B2: series sin subtítulos en español.", de:"A2 completo.", hito:"Diciembre 2027: alemán A2"},
+  {n:"Verano intensivo 2", ini:"2028-01-03", fin:"2028-03-26", int:true, en:"B2: debatir, matices y práctica de examen.", de:"Empezar B1: conversaciones más largas."},
+  {n:"Ciclo 2028-1", ini:"2028-03-27", fin:"2028-07-23", en:"Preparar y rendir el B2.", de:"B1 en progreso.", hito:"Julio 2028: rendir el certificado B2 de inglés"},
+  {n:"Ciclo 2028-2", ini:"2028-07-24", fin:"2028-12-17", en:"Margen: segunda oportunidad del B2 y mantener.", de:"B1 completo y certificado.", hito:"Noviembre 2028: certificado de alemán"}
+ ]
+};

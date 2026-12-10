@@ -63,11 +63,12 @@ function renderHome(){const today=S.log[dk()]||{en:0,de:0,se:0};const tm=Math.ro
  const due=S.cards.filter(c=>c.due<=dk()).length;
  const nextEn=UNITS.find(u=>u.l==='en'&&!S.done[u.id]),nextDe=UNITS.find(u=>u.l==='de'&&!S.done[u.id]);
  S.checks=S.checks||{};const ck=S.checks[dk()]||{};
+ const pd=planDia(now),enM=minsDe(pd.en)||40,deM=minsDe(pd.de)||20;
  const hEn=nextStory('en'),hDe=nextStory('de'),errs=S.cards.filter(c=>c.err&&c.due<=dk()).length,deStory=!readToday('de')&&hDe;
  const B=[
   {t:'es',sub:'ESCUCHAR · INGLÉS · 10 MIN',title:hEn?hEn.t:'Crea una historia',go:hEn?'historia-'+hEn.id:'historias',p:readToday('en')?1:0,auto:readToday('en')},
-  {t:'en',sub:'HABLAR · INGLÉS · 30 MIN',title:nextEn?SHORT[nextEn.id]+' + conversar':'Charla libre',go:nextEn?'escena-'+nextEn.id:'conversar',p:today.en/40,auto:today.en>=40},
-  {t:'de',sub:'ALEMÁN · 20 MIN',title:deStory?hDe.t:(nextDe?SHORT[nextDe.id]:'Charla libre'),go:deStory?'historia-'+hDe.id:(nextDe?'escena-'+nextDe.id:'conversar'),p:today.de/20,auto:today.de>=20},
+  {t:'en',sub:`HABLAR · INGLÉS · ${Math.max(10,enM-10)} MIN`,title:nextEn?SHORT[nextEn.id]+' + conversar':'Charla libre',go:nextEn?'escena-'+nextEn.id:'conversar',p:today.en/enM,auto:today.en>=enM},
+  {t:'de',sub:`ALEMÁN · ${deM} MIN`,title:deStory?hDe.t:(nextDe?SHORT[nextDe.id]:'Charla libre'),go:deStory?'historia-'+hDe.id:(nextDe?'escena-'+nextDe.id:'conversar'),p:today.de/deM,auto:today.de>=deM},
   {t:'ca',sub:'REPASAR · TARJETAS',title:due?`${due} por repasar${errs?` · ${errs} ${errs===1?'error':'errores'}`:''}`:(S.cards.length?'Todo repasado':'Aún sin tarjetas'),go:'tarjetas',p:due?0:(S.cards.length?1:0),auto:due===0&&S.cards.length>0}];
  $('#boletos').innerHTML=B.map((b,i)=>{const done=b.auto||!!ck[i];return `<div class="boleto t-${b.t}${done?' hecho':''}${firstHome?' entra':''}" style="--i:${i}">
   <button type="button" class="bmain" data-go="${b.go}"><span class="bsub">BOLETO · ${b.sub}</span><b>${esc(b.title)}</b><span class="bbar"><i style="width:${Math.round(Math.min(1,b.p)*100)}%"></i></span></button>
@@ -294,12 +295,81 @@ Devuelve SOLO JSON: {"t":"título en ${LANGN[l]}","s":[["frase en ${LANGN[l]}","
  btn.disabled=false};
 renderCrear();
 
+// ---- Plan hasta 2028 ----
+const pDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const lunes=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const w=(x.getDay()+6)%7;return addD(x,-w)};
+const DOW=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const MESL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtC=d=>`${d.getDate()} ${MESL[d.getMonth()]}`;
+function faseDe(d){const k=dk(d);return PLAN.fases.find(f=>k>=f.ini&&k<=f.fin)||null}
+function esExamen(d){return !!(S.examen||{})[dk(lunes(d))]}
+function planDia(d){const k=dk(d),w=(d.getDay()+6)%7;
+ if(k<PLAN.inicio||k>PLAN.fin)return{en:[],de:[],fuera:true};
+ if(esExamen(d))return{en:PLAN.examen.en,de:PLAN.examen.de,examen:true};
+ const base=PLAN.semana[w],f=faseDe(d),int=f&&f.int&&w<5;
+ return{en:base.en.concat(int?[PLAN.intensivo.en]:[]),de:base.de.concat(int?[PLAN.intensivo.de]:[]),int};}
+const minsDe=bl=>bl.reduce((a,b)=>a+b[0],0);
+function planHasta(fin){let t={en:0,de:0},d=pDate(PLAN.inicio);const lim=fin<pDate(PLAN.fin)?fin:pDate(PLAN.fin);
+ while(d<=lim){const p=planDia(d);t.en+=minsDe(p.en);t.de+=minsDe(p.de);d=addD(d,1)}return t}
+function hechoDesde(){let t={en:0,de:0};for(const[k,v]of Object.entries(S.log))if(k>=PLAN.inicio){t.en+=v.en||0;t.de+=v.de||0}return t}
+let planSem=null;
+function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin=pDate(PLAN.fin);
+ if(!planSem)planSem=hk<PLAN.inicio?lunes(ini):lunes(hoy);
+ const semanas=Math.max(0,Math.ceil((fin-Math.max(hoy,ini))/(7*864e5)));
+ const f=faseDe(hk<PLAN.inicio?ini:hoy)||PLAN.fases[PLAN.fases.length-1];
+ const hecho=hechoDesde(),esperado=planHasta(addD(hoy,-1)),total=planHasta(fin);
+ const barra=(l)=>{const meta=PLAN.metas[l],h=hecho[l]/60,e=esperado[l]/60,dif=Math.round(h-e);
+  return `<div class="pbar ${l}"><div class="ptop"><b>${l==='en'?'Inglés':'Alemán'} → ${meta.lvl}</b><span>${h.toFixed(1)} de ${meta.h} h</span></div>
+  <div class="ptrack"><i class="pdone" style="width:${Math.min(100,h/meta.h*100)}%"></i><i class="pexp" style="left:${Math.min(100,e/meta.h*100)}%" title="Dónde deberías ir hoy"></i></div>
+  <span class="pnote">${hk<PLAN.inicio?'Empieza el lunes 14 de diciembre.':dif>=0?`Vas ${dif} h adelantada. ¡Bien!`:`Vas ${-dif} h por detrás de lo planeado. Recupera de a poco, sobre todo los sábados.`} Meta para el ${meta.por}.</span></div>`};
+ const lw=planSem,dias=[...Array(7)].map((_,i)=>addD(lw,i)),exam=esExamen(lw);
+ const cols=dias.map((d,i)=>{const k=dk(d),p=planDia(d),log=S.log[k]||{en:0,de:0},es=k===hk,pas=k<hk;
+  const ok=l=>p[l].length&&(log[l]||0)>=minsDe(p[l]);
+  const blk=(l)=>p[l].map(b=>`<button type="button" class="pblk ${l}" data-go="${b[2]}"><span class="pm">${b[0]} min</span>${esc(b[1])}</button>`).join('');
+  return `<div class="pdia${es?' hoy':''}${pas?' pasado':''}${p.fuera?' fuera':''}" style="--i:${i}">
+   <div class="pdh"><b>${DOW[i]}</b><span>${fmtC(d)}</span>${es?'<span class="phoy">hoy</span>':''}</div>
+   ${p.fuera?'<p class="pvac">Fuera del plan</p>':`${blk('en')}${blk('de')}
+   <div class="pdf"><span>${minsDe(p.en)+minsDe(p.de)} min</span>${p.en.length?`<i class="pck ${ok('en')?'si':''}" title="Inglés">EN</i>`:''}${p.de.length?`<i class="pck ${ok('de')?'si':''}" title="Alemán">DE</i>`:''}</div>`}
+  </div>`}).join('');
+ const tl=PLAN.fases.map(fa=>{const a=pDate(fa.ini),b=pDate(fa.fin),w=(b-a)/(fin-ini)*100,act=fa===f;
+  return `<div class="tf${fa.int?' int':''}${act?' act':''}" style="flex:${w.toFixed(2)}"><b>${esc(fa.n)}</b><span>${fmtC(a)} ${a.getFullYear()} – ${fmtC(b)} ${b.getFullYear()}</span>${fa.hito?`<em>${esc(fa.hito)}</em>`:''}</div>`}).join('');
+ const pos=Math.max(0,Math.min(100,(Math.max(hoy,ini)-ini)/(fin-ini)*100));
+ $('#v-plan').innerHTML=`<div class="plan2">
+  <header class="plhead"><div><span class="type">PLAN · 14 DIC 2026 → DIC 2028</span><h2>Mi plan hasta 2028</h2>
+   <p>Unos 60 minutos al día, con veranos más intensos y semanas de exámenes ligeras. Si lo sigues, llegas a <b>inglés ${PLAN.metas.en.lvl}</b> y <b>alemán ${PLAN.metas.de.lvl}</b> con margen.</p></div>
+   <div class="plcount"><b>${semanas}</b><span>semanas para la meta</span></div></header>
+  <div class="plgrid">
+   <div class="fase paper"><span class="cinta" aria-hidden="true"></span><span class="type">FASE ACTUAL${f.int?' · VERANO INTENSIVO':''}</span><h3>${esc(f.n)}</h3>
+    <p><b class="en">Inglés:</b> ${esc(f.en)}</p><p><b class="de">Alemán:</b> ${esc(f.de)}</p>${f.hito?`<p class="hito">${esc(f.hito)}</p>`:''}</div>
+   <div class="horas paper">${barra('en')}${barra('de')}</div>
+  </div>
+  <div class="semana">
+   <div class="semnav"><button type="button" class="btn" id="psPrev" aria-label="Semana anterior">←</button><b>Semana del ${fmtC(lw)} al ${fmtC(addD(lw,6))} ${addD(lw,6).getFullYear()}</b><button type="button" class="btn" id="psNext" aria-label="Semana siguiente">→</button>
+    <button type="button" class="btn" id="psHoy">Esta semana</button>
+    <label class="exam"><input type="checkbox" id="psExam" ${exam?'checked':''}> Semana de exámenes (plan mínimo)</label></div>
+   <div class="pdias">${cols}</div>
+   <p class="pley"><span class="lk en">Inglés</span> <span class="lk de">Alemán</span> Toca un bloque para ir directo a esa actividad. Los EN y DE se ponen verdes cuando cumples los minutos de ese día.</p>
+  </div>
+  <div class="linea paper"><h3>El camino</h3><div class="tlbar"><span class="tlpos" style="left:${pos}%"><i>estás aquí</i></span>${tl}</div></div>
+  <div class="reglas tip"><b>Reglas para no abandonar</b><ul>
+   <li>Un día malo: haz el mínimo de 15 minutos (tarjetas y una frase en voz alta). La racha importa más que el día perfecto.</li>
+   <li>En semanas de exámenes de Medicina, marca la casilla: el plan baja solo al mínimo.</li>
+   <li>Si te atrasas, recupera los sábados, no todo en un solo día.</li>
+   <li>Los veranos (enero a marzo) suman 30 minutos extra de alemán y 10 de inglés de lunes a viernes.</li>
+   <li>Confirma en tu Escuela el certificado y la fecha del B1 y del B2, y qué nivel de alemán piden. Si es A2, lo alcanzas en diciembre de 2027.</li></ul></div>
+ </div>`;
+ $$('#v-plan [data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
+ $('#psPrev').onclick=()=>{planSem=addD(planSem,-7);renderPlan()};$('#psNext').onclick=()=>{planSem=addD(planSem,7);renderPlan()};
+ $('#psHoy').onclick=()=>{planSem=null;renderPlan()};
+ $('#psExam').onchange=e=>{S.examen=S.examen||{};const k=dk(lunes(planSem));if(e.target.checked)S.examen[k]=true;else delete S.examen[k];save();renderPlan()}}
+
 function route(){let h=location.hash.slice(1);if(h==='hoy'||h==='escenas'||!h)h='ruta';let v=h;
- if(h.startsWith('escena-')){v='escena';openUnit(h.slice(7))}else if(h.startsWith('historia-')){v='historia';openStory(h.slice(9))}else if(!['ruta','historias','postales','conversar','tarjetas','series'].includes(h))v='ruta';
+ if(h.startsWith('escena-')){v='escena';openUnit(h.slice(7))}else if(h.startsWith('historia-')){v='historia';openStory(h.slice(9))}else if(!['ruta','plan','historias','postales','conversar','tarjetas','series'].includes(h))v='ruta';
  if(v!=='historia')stopAudio();
  $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  $$('nav.tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+(v==='escena'?'ruta':v==='historia'?'historias':v);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='tarjetas')renderCards();if(v==='postales')renderAll();if(v==='ruta')renderHome();if(v==='historias')renderLib();if(v==='escena'||v==='historia')scrollTo(0,0)}
+ if(v==='tarjetas')renderCards();if(v==='postales')renderAll();if(v==='ruta')renderHome();if(v==='historias')renderLib();if(v==='plan'){planSem=null;renderPlan()}if(v==='escena'||v==='historia')scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
 load();fillScen();renderHome();renderCards();route();
@@ -311,13 +381,13 @@ $('#saveNote').textContent=IN_CLAUDE?'Guardado en este navegador':'Guardado en e
  try{if(!dict)dict=webDict();if(dict){$('#mic').hidden=false;dict.onFinal(({text})=>{$('#cIn').value=($('#cIn').value+' '+text).trim()});dict.onState(({state})=>{$('#mic').classList.toggle('listening',state==='listening');$('#mic').setAttribute('aria-label',state==='listening'?'Detener':'Hablar')})}}catch(e){}
  try{const db=await window.claude?.use('db'),user=await window.claude?.use('user');const id=user&&await user.id();
   if(db&&id){const r=db.doc('data/users/'+id+'/progress');const snap=await r.get();
-   if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:(v.stories||[]).map(s=>({...s}))}}
+   if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:(v.stories||[]).map(s=>({...s})),examen:v.examen||{}}}
    ref=r;if(!snap.exists)save();$('#saveNote').textContent='Guardado en tu cuenta';route()}}catch(e){}
 })();
 
 // ---- Respaldo (fuera de Claude) ----
 $('#bkDown').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasaporte-respaldo-'+dk()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:Array.isArray(v.stories)?v.stories:[]};save();route();$('#saveNote').textContent='Respaldo cargado'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
+$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:Array.isArray(v.stories)?v.stories:[],examen:v.examen||{}};save();route();$('#saveNote').textContent='Respaldo cargado'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
 
 // ---- Cuaderno vivo: profundidad, fichas, estrella y pez ----
 const LIBRO=$('#libro');let pxRaf=0;
