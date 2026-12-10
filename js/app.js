@@ -15,7 +15,7 @@ $$('#sSun .rays').forEach(g=>g.innerHTML=rays.join(''));
 function load(){try{const v=JSON.parse(localStorage.getItem('pasaporte')||'null');if(v)S=Object.assign(S,v)}catch(e){}}
 async function save(){try{localStorage.setItem('pasaporte',JSON.stringify(S))}catch(e){}
   if(!ref)return;if(saving){again=true;return}saving=true;
-  try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){$('#saveNote').textContent='No se pudo guardar en la nube; queda en este navegador.'}
+  try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){$('#saveNote').textContent='Guardado solo en este navegador'}
   saving=false;if(again){again=false;save()}}
 function logMin(l,m){const k=dk();S.log[k]=S.log[k]||{en:0,de:0,se:0};S.log[k][l]=(S.log[k][l]||0)+m;save();renderHome()}
 function totals(){let t={en:0,de:0,se:0};for(const v of Object.values(S.log))for(const k in t)t[k]+=v[k]||0;return t}
@@ -208,7 +208,7 @@ function route(){let h=location.hash.slice(1);if(h==='hoy'||h==='escenas'||!h)h=
 window.addEventListener('hashchange',route);
 
 load();fillScen();renderHome();renderCards();route();
-$('#saveNote').textContent=IN_CLAUDE?'Tu progreso se guarda en este navegador.':'Tu progreso se guarda en este navegador. Descarga un respaldo de vez en cuando.';if(!IN_CLAUDE)$('#backup').hidden=false;
+$('#saveNote').textContent=IN_CLAUDE?'Guardado en este navegador':'Guardado en este navegador';if(!IN_CLAUDE)$('#backup').hidden=false;
 (async()=>{
  try{tts=await window.claude?.use('tts')}catch(e){}
  try{sample=await window.claude?.use('sample')}catch(e){}
@@ -217,12 +217,12 @@ $('#saveNote').textContent=IN_CLAUDE?'Tu progreso se guarda en este navegador.':
  try{const db=await window.claude?.use('db'),user=await window.claude?.use('user');const id=user&&await user.id();
   if(db&&id){const r=db.doc('data/users/'+id+'/progress');const snap=await r.get();
    if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en'}}
-   ref=r;if(!snap.exists)save();$('#saveNote').textContent='Tu progreso se guarda en tu cuenta y te sigue a cualquier dispositivo.';route()}}catch(e){}
+   ref=r;if(!snap.exists)save();$('#saveNote').textContent='Guardado en tu cuenta';route()}}catch(e){}
 })();
 
 // ---- Respaldo (fuera de Claude) ----
 $('#bkDown').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasaporte-respaldo-'+dk()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{}};save();route();$('#saveNote').textContent='Respaldo cargado.'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
+$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{}};save();route();$('#saveNote').textContent='Respaldo cargado'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
 
 // ---- Cuaderno vivo: profundidad, fichas, estrella y pez ----
 const LIBRO=$('#libro');let pxRaf=0;
