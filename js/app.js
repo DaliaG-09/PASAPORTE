@@ -357,7 +357,7 @@ function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin
    <li>En semanas de exámenes de Medicina, marca la casilla: el plan baja solo al mínimo.</li>
    <li>Si te atrasas, recupera los sábados, no todo en un solo día.</li>
    <li>Los veranos (enero a marzo) suman 30 minutos extra de alemán y 10 de inglés de lunes a viernes.</li>
-   <li>Confirma en tu Escuela el certificado y la fecha del B1 y del B2, y qué nivel de alemán piden. Si es A2, lo alcanzas en diciembre de 2027.</li></ul></div>
+   <li>El examen de inglés va al final, con meses de margen. Cuando la universidad te dé la fecha y el tipo de examen, se ajusta el plan y se agregan simulacros con ese formato.</li></ul></div>
  </div>`;
  $$('#v-plan [data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);
  $('#psPrev').onclick=()=>{planSem=addD(planSem,-7);renderPlan()};$('#psNext').onclick=()=>{planSem=addD(planSem,7);renderPlan()};
