@@ -69,7 +69,8 @@ function renderHome(){const today=S.log[dk()]||{en:0,de:0,se:0};const tm=Math.ro
   {t:'es',sub:'ESCUCHAR · INGLÉS · 10 MIN',title:hEn?hEn.t:'Crea una historia',go:hEn?'historia-'+hEn.id:'historias',p:readToday('en')?1:0,auto:readToday('en')},
   {t:'en',sub:`HABLAR · INGLÉS · ${Math.max(10,enM-10)} MIN`,title:nextEn?SHORT[nextEn.id]+' + conversar':'Charla libre',go:nextEn?'escena-'+nextEn.id:'conversar',p:today.en/enM,auto:today.en>=enM},
   {t:'de',sub:`ALEMÁN · ${deM} MIN`,title:deStory?hDe.t:(nextDe?SHORT[nextDe.id]:'Charla libre'),go:deStory?'historia-'+hDe.id:(nextDe?'escena-'+nextDe.id:'conversar'),p:today.de/deM,auto:today.de>=deM},
-  {t:'ca',sub:'REPASAR · TARJETAS',title:due?`${due} por repasar${errs?` · ${errs} ${errs===1?'error':'errores'}`:''}`:(S.cards.length?'Todo repasado':'Aún sin tarjetas'),go:'tarjetas',p:due?0:(S.cards.length?1:0),auto:due===0&&S.cards.length>0}];
+  {t:'ca',sub:'REPASAR · TARJETAS',title:due?`${due} por repasar${errs?` · ${errs} ${errs===1?'error':'errores'}`:''}`:(S.cards.length?'Todo repasado':'Aún sin tarjetas'),go:'tarjetas',p:due?0:(S.cards.length?1:0),auto:due===0&&S.cards.length>0},
+  ...(['en','de'].filter(chqPend).length?[{t:'ch',sub:'CHEQUEO DE NIVEL · 25 MIN',title:'Toca chequeo de '+['en','de'].filter(chqPend).map(l=>l==='en'?'inglés':'alemán').join(' y '),go:'chequeo',p:0,auto:false}]:[])];
  $('#boletos').innerHTML=B.map((b,i)=>{const done=b.auto||!!ck[i];return `<div class="boleto t-${b.t}${done?' hecho':''}${firstHome?' entra':''}" style="--i:${i}">
   <button type="button" class="bmain" data-go="${b.go}"><span class="bsub">BOLETO · ${b.sub}</span><b>${esc(b.title)}</b><span class="bbar"><i style="width:${Math.round(Math.min(1,b.p)*100)}%"></i></span></button>
   <button type="button" class="btalon" data-ck="${i}" aria-pressed="${done}" aria-label="Marcar como hecho"><span>${i+1}</span></button>
@@ -329,7 +330,7 @@ function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin
   const blk=(l)=>p[l].map(b=>`<button type="button" class="pblk ${l}" data-go="${b[2]}"><span class="pm">${b[0]} min</span>${esc(b[1])}</button>`).join('');
   return `<div class="pdia${es?' hoy':''}${pas?' pasado':''}${p.fuera?' fuera':''}" style="--i:${i}">
    <div class="pdh"><b>${DOW[i]}</b><span>${fmtC(d)}</span>${es?'<span class="phoy">hoy</span>':''}</div>
-   ${p.fuera?'<p class="pvac">Fuera del plan</p>':`${blk('en')}${blk('de')}
+   ${p.fuera?'<p class="pvac">Fuera del plan</p>':`${blk('en')}${blk('de')}${CHQ_FECHAS.includes(k)?'<button type="button" class="pblk chq" data-go="chequeo"><span class="pm">25 min</span>Chequeo de nivel</button>':''}
    <div class="pdf"><span>${minsDe(p.en)+minsDe(p.de)} min</span>${p.en.length?`<i class="pck ${ok('en')?'si':''}" title="Inglés">EN</i>`:''}${p.de.length?`<i class="pck ${ok('de')?'si':''}" title="Alemán">DE</i>`:''}</div>`}
   </div>`}).join('');
  const tl=PLAN.fases.map(fa=>{const a=pDate(fa.ini),b=pDate(fa.fin),w=(b-a)/(fin-ini)*100,act=fa===f;
@@ -364,30 +365,129 @@ function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin
  $('#psHoy').onclick=()=>{planSem=null;renderPlan()};
  $('#psExam').onchange=e=>{S.examen=S.examen||{};const k=dk(lunes(planSem));if(e.target.checked)S.examen[k]=true;else delete S.examen[k];save();renderPlan()}}
 
+// ---- Chequeo de nivel (cada fase) ----
+const NIV=['Inicio','A1','A1+','A2','A2+','B1','B1+','B2','B2+','C1'];
+const nivVal=s=>{const i=NIV.indexOf(String(s||'').trim());return i<0?1:i};
+const BANDAS={en:['A2','B1','B2'],de:['A1','A2','B1']};
+const CHQ_FECHAS=[PLAN.inicio].concat(PLAN.fases.slice(1).map(f=>f.fin));
+const chqDe=l=>(S.chequeos||[]).filter(c=>c.l===l);
+function chqPend(l){const hk=dk(),ult=chqDe(l).slice(-1)[0];if(!ult)return true;const prog=CHQ_FECHAS.filter(f=>f<=hk).slice(-1)[0];return !!prog&&ult.fecha<prog}
+function proxChq(){const hk=dk();return CHQ_FECHAS.find(f=>f>hk)||null}
+function aplicarNivel(){for(const l of ['en','de']){const c=chqDe(l).slice(-1)[0];if(c)LVL[l]=c.global}}
+let CQ=null;
+function chqChart(){const pts=l=>chqDe(l).map((c,i,a)=>({x:a.length<2?50:i/(a.length-1)*100,y:nivVal(c.global),f:c.fecha}));
+ const W=600,H=170,py=v=>H-14-(v-1)/(NIV.length-2)*(H-34),px=x=>40+x/100*(W-70);
+ const line=(l,col)=>{const p=pts(l);if(!p.length)return'';return `<polyline points="${p.map(q=>px(q.x)+','+py(q.y)).join(' ')}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`+p.map(q=>`<circle cx="${px(q.x)}" cy="${py(q.y)}" r="7" fill="#fff" stroke="${col}" stroke-width="4"><title>${q.f}</title></circle>`).join('')};
+ const grid=[1,3,5,7,9].map(v=>`<line x1="40" x2="${W-20}" y1="${py(v)}" y2="${py(v)}" stroke="#e4dccb" stroke-dasharray="3 5"/><text x="32" y="${py(v)+4}" text-anchor="end" font-family="Special Elite" font-size="12" fill="#5b6488">${NIV[v]}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Evolución del nivel">${grid}${line('en','#185FA5')}${line('de','#D85A30')}</svg>`}
+function chqInicio(){const v=$('#v-chequeo');const px=proxChq();
+ const ult=l=>{const c=chqDe(l).slice(-1)[0];return c?`<b>${esc(c.global)}</b><span>último: ${c.fecha}</span>`:'<b>—</b><span>sin chequeo aún</span>'};
+ v.innerHTML=`<div class="chq">
+  <header class="plhead"><div><span class="type">CHEQUEO DE NIVEL · 20 A 25 MIN</span><h2>¿Cómo vas?</h2>
+   <p>No es un examen de academia: son tareas reales (escuchar, leer, hablar y escribir) para ver tu nivel y ajustar la plataforma. Hazlo tranquila, sin diccionario.</p></div>
+   <div class="plcount"><b>${px?px.slice(8,10)+'/'+px.slice(5,7):'—'}</b><span>próximo chequeo${px?' '+px.slice(0,4):''}</span></div></header>
+  <div class="chqgrid">
+   ${['en','de'].map(l=>`<div class="chqcard ${l}"><span class="cinta" aria-hidden="true"></span><span class="type">${l==='en'?'INGLÉS':'ALEMÁN'}</span><div class="chqniv">${ult(l)}</div>${chqPend(l)?'<span class="toca">¡Toca chequeo!</span>':''}<button type="button" class="btn pri" data-cl="${l}">Empezar chequeo de ${l==='en'?'inglés':'alemán'}</button></div>`).join('')}
+   <div class="paper chqhist"><h3>Tu evolución</h3>${(S.chequeos||[]).length?chqChart():'<p class="mut">Aquí verás tu nivel subir cada fase.</p>'}
+    ${(S.chequeos||[]).slice(-6).reverse().map(c=>`<div class="hrow"><span class="hl ${c.l}">${c.l==='en'?'EN':'DE'}</span><span>${c.fecha}</span><b>${esc(c.global)}</b><span class="mut small">Foco: ${esc(c.foco||'')}</span></div>`).join('')}</div>
+  </div>
+  <div class="tip"><b>Cuándo toca</b>Un chequeo inicial y luego uno al cerrar cada fase del plan: ${CHQ_FECHAS.map(f=>f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4)).join(' · ')}. Puedes hacerlo cuando quieras, pero no más de una vez al mes, para que se note el cambio.</div>
+ </div>`;
+ $$('#v-chequeo [data-cl]').forEach(b=>b.onclick=()=>chqEmpezar(b.dataset.cl))}
+async function chqEmpezar(l){const v=$('#v-chequeo'),bands=BANDAS[l];
+ v.innerHTML=`<div class="chq"><div class="cargando paper"><span class="cinta"></span><h3>Preparando tu chequeo…</h3><p>Estoy armando audios y textos de tres niveles (${bands.join(', ')}).</p><div class="chat"><div class="msg them typing"><i></i><i></i><i></i></div></div></div></div>`;
+ const task=`Crea un chequeo de nivel de ${LANGN[l]} para una hispanohablante adulta. Temas de la vida diaria y de viajes (nada de medicina).
+Bandas del MCER: ${bands.join(', ')}.
+"escuchar": un texto por banda, escrito para ser leído en voz alta (monólogo o diálogo corto narrado), con la longitud y la dificultad propias de la banda (A1 y A2: 40 a 70 palabras; B1: 80 a 110; B2: 110 a 150), y 2 preguntas de comprensión en ${LANGN[l]} con 3 opciones, la correcta siempre en la posición 0.
+"leer": igual, con otros temas (mensajes, anuncios, artículos cortos).
+"hablar": 2 consignas en español para responder en voz alta de 30 a 60 segundos, una de nivel ${bands[1]} y otra de nivel ${bands[2]}.
+"escribir": 1 consigna en español para escribir de 60 a 100 palabras en ${LANGN[l]}.
+Devuelve SOLO JSON: {"escuchar":[{"lvl":"${bands[0]}","texto":"...","preguntas":[["pregunta",["correcta","incorrecta","incorrecta"],0],["pregunta",["correcta","incorrecta","incorrecta"],0]]}],"leer":[...],"hablar":[{"lvl":"${bands[1]}","consigna":"..."}],"escribir":{"consigna":"..."}}`;
+ try{const j=parse(await aiText(task,'default',true));
+  const okSet=a=>Array.isArray(a)&&a.length>=3&&a.every(x=>x&&x.texto&&Array.isArray(x.preguntas)&&x.preguntas.length);
+  if(!okSet(j.escuchar)||!okSet(j.leer)||!Array.isArray(j.hablar)||!j.hablar.length||!j.escribir)throw{code:'json'};
+  CQ={l,bands,j,paso:0,resp:{escuchar:{},leer:{}},habla:['',''],escrito:'',oidos:{}};chqPaso()}
+ catch(e){v.innerHTML=`<div class="chq"><div class="fix err paper" style="padding:20px">No pude preparar el chequeo. ${esc(errText(e))} <button type="button" class="btn" id="cqRetry">Reintentar</button> <button type="button" class="btn" id="cqVolver">Volver</button></div></div>`;
+  $('#cqRetry').onclick=()=>chqEmpezar(l);$('#cqVolver').onclick=chqInicio}}
+const PASOS=['Escuchar','Leer','Hablar','Escribir'];
+function chqPaso(){const v=$('#v-chequeo'),c=CQ,l=c.l,p=c.paso;stopAudio();
+ const head=`<div class="cqprog">${PASOS.map((n,i)=>`<span class="${i<p?'ok':i===p?'on':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+ const mc=(sec,items)=>items.map((it,ti)=>it.preguntas.slice(0,2).map((q,qi)=>{const k=ti+'-'+qi,sel=c.resp[sec][k];
+   return `<div class="qq"><p>${esc(q[0])}</p><div class="qops">${shuffled([q[0],q[1],q[2]||0],ti*3+qi).map(o=>`<button type="button" data-sec="${sec}" data-k="${k}" data-ok="${o.ok?1:0}" data-t="${esc(o.t)}" class="${sel===o.t?'sel':''}">${esc(o.t)}</button>`).join('')}</div></div>`}).join('')).join('');
+ let body='';
+ if(p===0)body=`<h3>1. Escuchar</h3><p class="cqtip">Escucha cada audio sin leer. Puedes oírlo hasta dos veces. Luego responde.</p>`+c.j.escuchar.slice(0,3).map((it,i)=>`<div class="cqblock"><button type="button" class="btn pri" data-play="${i}">Escuchar audio ${i+1}</button><span class="small mut" id="oid${i}">${(c.oidos[i]||0)} de 2</span>${mc('escuchar',[it]).replace(/data-k="0-/g,`data-k="${i}-`)}</div>`).join('');
+ if(p===1)body=`<h3>2. Leer</h3><p class="cqtip">Lee cada texto y responde. Sin traductor.</p>`+c.j.leer.slice(0,3).map((it,i)=>`<div class="cqblock"><p class="cqtxt">${esc(it.texto)}</p>${mc('leer',[it]).replace(/data-k="0-/g,`data-k="${i}-`)}</div>`).join('');
+ if(p===2)body=`<h3>3. Hablar</h3><p class="cqtip">Responde en voz alta con el micrófono, entre 30 y 60 segundos. Si no tienes micrófono, escríbelo como lo dirías, sin corregirte mucho.</p>`+c.j.hablar.slice(0,2).map((h,i)=>`<div class="cqblock"><p class="cqcons">${esc(h.consigna)}</p><div class="cqrow"><button type="button" class="mic" data-mic="${i}" aria-label="Hablar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><textarea data-hab="${i}" placeholder="Tu respuesta aparece aquí…">${esc(c.habla[i])}</textarea></div></div>`).join('');
+ if(p===3)body=`<h3>4. Escribir</h3><p class="cqtip">Escribe entre 60 y 100 palabras. Sin traductor: lo que te salga está bien.</p><div class="cqblock"><p class="cqcons">${esc(c.j.escribir.consigna)}</p><textarea id="cqEsc" rows="7">${esc(c.escrito)}</textarea><span class="small mut" id="cqCnt"></span></div>`;
+ v.innerHTML=`<div class="chq"><div class="cqhoja paper"><span class="cinta" aria-hidden="true"></span><span class="type">CHEQUEO · ${l==='en'?'INGLÉS':'ALEMÁN'}</span>${head}${body}
+  <div class="cqnav">${p>0?'<button type="button" class="btn" id="cqAtras">Atrás</button>':'<button type="button" class="btn" id="cqSalir">Salir</button>'}<button type="button" class="btn pri" id="cqSig">${p<3?'Siguiente':'Terminar y ver mi nivel'}</button></div></div></div>`;
+ $$('#v-chequeo [data-sec]').forEach(b=>b.onclick=()=>{c.resp[b.dataset.sec][b.dataset.k]=b.dataset.t;c.resp[b.dataset.sec]['ok'+b.dataset.k]=b.dataset.ok==='1';b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b))});
+ $$('#v-chequeo [data-play]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.play;if((c.oidos[i]||0)>=2)return;c.oidos[i]=(c.oidos[i]||0)+1;$('#oid'+i).textContent=c.oidos[i]+' de 2';b.disabled=true;b.textContent='Escuchando…';await speakWait(c.j.escuchar[i].texto,l,1);b.disabled=c.oidos[i]>=2;b.textContent=c.oidos[i]>=2?'Ya lo escuchaste 2 veces':'Escuchar otra vez'});
+ $$('#v-chequeo [data-hab]').forEach(t=>t.oninput=()=>{c.habla[+t.dataset.hab]=t.value});
+ $$('#v-chequeo [data-mic]').forEach(b=>{if(!dict){b.hidden=true;return}b.onclick=()=>{const i=+b.dataset.mic,ta=$(`[data-hab="${i}"]`);cL=l;
+  if(b.classList.contains('listening')){dict.stop().catch(()=>{});return}
+  dict.onFinal(({text})=>{ta.value=(ta.value+' '+text).trim();c.habla[i]=ta.value});dict.onState(({state})=>{b.classList.toggle('listening',state==='listening')});dict.start().catch(()=>{b.hidden=true})}});
+ const cnt=()=>{const t=$('#cqEsc');if(!t)return;c.escrito=t.value;$('#cqCnt').textContent=(t.value.trim().split(/\s+/).filter(Boolean).length)+' palabras'};
+ if($('#cqEsc')){$('#cqEsc').oninput=cnt;cnt()}
+ if($('#cqAtras'))$('#cqAtras').onclick=()=>{c.paso--;chqPaso()};
+ if($('#cqSalir'))$('#cqSalir').onclick=()=>{CQ=null;chqInicio()};
+ $('#cqSig').onclick=()=>{if(p<3){c.paso++;chqPaso();scrollTo(0,0)}else chqEvaluar()}}
+function nivBandas(sec){const c=CQ;let val=nivVal(c.bands[0])-2;
+ for(let ti=0;ti<3;ti++){const ok=[0,1].filter(qi=>c.resp[sec]['ok'+ti+'-'+qi]).length;const b=nivVal(c.bands[ti]);
+  if(ok===2)val=b;else{if(ok===1)val=b-1;break}}
+ return NIV[Math.max(0,val)]}
+async function chqEvaluar(){const c=CQ,l=c.l,v=$('#v-chequeo');stopAudio();
+ v.innerHTML=`<div class="chq"><div class="cargando paper"><span class="cinta"></span><h3>Revisando tu chequeo…</h3><div class="chat"><div class="msg them typing"><i></i><i></i><i></i></div></div></div></div>`;
+ const task=`Evalúa según el MCER la producción de una estudiante hispanohablante de ${LANGN[l]}.
+HABLAR (transcripción automática de voz o texto escrito como lo diría; ignora puntuación y mayúsculas):
+${c.j.hablar.slice(0,2).map((h,i)=>`${i+1}) Consigna: ${h.consigna}\nRespuesta: ${c.habla[i]||'(vacía)'}`).join('\n')}
+ESCRIBIR:
+Consigna: ${c.j.escribir.consigna}
+Texto: ${c.escrito||'(vacío)'}
+Para cada habilidad da un nivel entre A1, A1+, A2, A2+, B1, B1+, B2, B2+, C1, según rango de vocabulario, corrección, fluidez y coherencia. Si está vacía o en español, nivel A1. Sé justo, ni generoso ni duro.
+Devuelve SOLO JSON: {"hablar":{"nivel":"..","bien":"en español, una frase sobre lo que hizo bien","mejorar":"en español, una o dos frases concretas con un ejemplo corregido"},"escribir":{"nivel":"..","bien":"..","mejorar":".."}}`;
+ let ev=null;try{ev=parse(await aiText(task,'default',true))}catch(e){ev=null}
+ const res={escuchar:nivBandas('escuchar'),leer:nivBandas('leer'),hablar:ev&&ev.hablar&&NIV.includes(ev.hablar.nivel)?ev.hablar.nivel:null,escribir:ev&&ev.escribir&&NIV.includes(ev.escribir.nivel)?ev.escribir.nivel:null};
+ const vals=Object.values(res).filter(Boolean).map(nivVal),glob=NIV[Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)];
+ const nom={escuchar:'Escuchar',leer:'Leer',hablar:'Hablar',escribir:'Escribir'};
+ const foco=Object.entries(res).filter(([,x])=>x).sort((a,b)=>nivVal(a[1])-nivVal(b[1]))[0][0];
+ const reg={fecha:dk(),l,global:glob,res,foco:nom[foco],fb:ev||null};
+ S.chequeos=(S.chequeos||[]).concat([reg]);LVL[l]=glob;logMin(l,20);save();confetti();
+ const consejo={escuchar:'Más Historias en modo «Solo escuchar primero» y series con subtítulos en el idioma.',leer:'Una historia extra por semana, leída sin traducción, tocando solo las palabras que de verdad no entiendas.',hablar:'Más Conversar: dos charlas cortas por semana y decir en voz alta las frases de cada escena.',escribir:'Escribir tus respuestas en Conversar con frases completas y revisar tu banco de errores.'}[foco];
+ v.innerHTML=`<div class="chq"><div class="cqres paper"><span class="cinta" aria-hidden="true"></span>
+  <span class="type">RESULTADO · ${l==='en'?'INGLÉS':'ALEMÁN'} · ${reg.fecha}</span>
+  <div class="cqtop"><div class="nivsello ${l}"><span>tu nivel</span><b>${esc(glob)}</b></div>
+   <div class="cqbars">${Object.entries(res).map(([k,x])=>`<div class="cqb"><span>${nom[k]}</span><span class="cqtr"><i style="width:${x?nivVal(x)/9*100:0}%"></i></span><b>${x?esc(x):'sin dato'}</b></div>`).join('')}</div></div>
+  <div class="cqfb">${ev?['hablar','escribir'].map(k=>ev[k]?`<div class="tip"><b>${nom[k]}</b><p>✔ ${esc(ev[k].bien||'')}</p><p>→ ${esc(ev[k].mejorar||'')}</p></div>`:'').join(''):'<p class="mut">No pude evaluar hablar y escribir esta vez; el resultado usa escuchar y leer.</p>'}
+   <div class="tip foco"><b>Tu foco hasta el próximo chequeo: ${nom[foco]}</b><p>${consejo}</p><p class="small">Las conversaciones y las historias nuevas ya se ajustan a ${esc(glob)}.</p></div></div>
+  <div class="cqnav"><button type="button" class="btn pri" id="cqFin">Listo</button></div></div></div>`;
+ $('#cqFin').onclick=()=>{CQ=null;chqInicio()}}
+
+function dictConv(){if(!dict)return;dict.onFinal(({text})=>{$('#cIn').value=($('#cIn').value+' '+text).trim()});dict.onState(({state})=>{$('#mic').classList.toggle('listening',state==='listening');$('#mic').setAttribute('aria-label',state==='listening'?'Detener':'Hablar')})}
 function route(){let h=location.hash.slice(1);if(h==='hoy'||h==='escenas'||!h)h='ruta';let v=h;
- if(h.startsWith('escena-')){v='escena';openUnit(h.slice(7))}else if(h.startsWith('historia-')){v='historia';openStory(h.slice(9))}else if(!['ruta','plan','historias','postales','conversar','tarjetas','series'].includes(h))v='ruta';
+ if(h.startsWith('escena-')){v='escena';openUnit(h.slice(7))}else if(h.startsWith('historia-')){v='historia';openStory(h.slice(9))}else if(!['ruta','plan','chequeo','historias','postales','conversar','tarjetas','series'].includes(h))v='ruta';
  if(v!=='historia')stopAudio();
  $$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  $$('nav.tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+(v==='escena'?'ruta':v==='historia'?'historias':v);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(v==='tarjetas')renderCards();if(v==='postales')renderAll();if(v==='ruta')renderHome();if(v==='historias')renderLib();if(v==='plan'){planSem=null;renderPlan()}if(v==='escena'||v==='historia')scrollTo(0,0)}
+ if(v==='tarjetas')renderCards();if(v==='postales')renderAll();if(v==='ruta')renderHome();if(v==='historias')renderLib();if(v==='plan'){planSem=null;renderPlan()}if(v==='chequeo'&&!CQ)chqInicio();if(v==='conversar')dictConv();if(v==='historias'){const b=String(LVL[$('#hL').value]||'').replace('+','');if(['A1','A2','B1'].includes(b))$('#hLv').value=b}if(v==='escena'||v==='historia')scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
-load();fillScen();renderHome();renderCards();route();
+load();aplicarNivel();fillScen();renderHome();renderCards();route();
 $('#saveNote').textContent=IN_CLAUDE?'Guardado en este navegador':'Guardado en este navegador';if(!IN_CLAUDE)$('#backup').hidden=false;
 (async()=>{
  try{tts=await window.claude?.use('tts')}catch(e){}
  try{sample=await window.claude?.use('sample')}catch(e){}
  try{dict=await window.claude?.use('dictation')}catch(e){}
- try{if(!dict)dict=webDict();if(dict){$('#mic').hidden=false;dict.onFinal(({text})=>{$('#cIn').value=($('#cIn').value+' '+text).trim()});dict.onState(({state})=>{$('#mic').classList.toggle('listening',state==='listening');$('#mic').setAttribute('aria-label',state==='listening'?'Detener':'Hablar')})}}catch(e){}
+ try{if(!dict)dict=webDict();if(dict){$('#mic').hidden=false;dictConv()}}catch(e){}
  try{const db=await window.claude?.use('db'),user=await window.claude?.use('user');const id=user&&await user.id();
   if(db&&id){const r=db.doc('data/users/'+id+'/progress');const snap=await r.get();
-   if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:(v.stories||[]).map(s=>({...s})),examen:v.examen||{}}}
-   ref=r;if(!snap.exists)save();$('#saveNote').textContent='Guardado en tu cuenta';route()}}catch(e){}
+   if(snap.exists){const v=snap.data();S={log:v.log||{},done:v.done||{},cards:(v.cards||[]).map(c=>({...c})),lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:(v.stories||[]).map(s=>({...s})),examen:v.examen||{},chequeos:Array.isArray(v.chequeos)?v.chequeos:[]}}
+   ref=r;if(!snap.exists)save();aplicarNivel();$('#saveNote').textContent='Guardado en tu cuenta';route()}}catch(e){}
 })();
 
 // ---- Respaldo (fuera de Claude) ----
 $('#bkDown').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasaporte-respaldo-'+dk()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:Array.isArray(v.stories)?v.stories:[],examen:v.examen||{}};save();route();$('#saveNote').textContent='Respaldo cargado'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
+$('#bkUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||typeof v!=='object'||!v.log||!v.done||!Array.isArray(v.cards))throw 0;S={log:v.log,done:v.done,cards:v.cards,lang:v.lang||'en',checks:v.checks||{},read:v.read||{},stories:Array.isArray(v.stories)?v.stories:[],examen:v.examen||{},chequeos:Array.isArray(v.chequeos)?v.chequeos:[]};save();route();$('#saveNote').textContent='Respaldo cargado'}catch(x){$('#saveNote').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f);e.target.value=''};
 
 // ---- Cuaderno vivo: profundidad, fichas, estrella y pez ----
 const LIBRO=$('#libro');let pxRaf=0;

@@ -32,3 +32,7 @@ Plataforma personal para aprender inglés y alemán por escenas de viaje, con el
 Fuera de claude.ai el progreso se guarda en el navegador. Usa **Descargar respaldo** en la barra lateral de vez en cuando y **Cargar respaldo** para pasarlo a otra computadora.
 
 El audio y el micrófono usan las voces y el reconocimiento de voz de Chrome.
+
+## Chequeo de nivel
+
+Un chequeo inicial (14/12/2026) y uno al cierre de cada fase del plan. Son 4 pasos (escuchar, leer, hablar, escribir) generados por Gemini en tres niveles; hablar y escribir los evalúa la IA. El resultado ajusta solo el nivel de Conversar e Historias, queda en la gráfica de evolución y aparece en el Plan y en la Mesa cuando toca.
