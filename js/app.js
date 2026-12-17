@@ -323,7 +323,7 @@ function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin
  const barra=(l)=>{const meta=PLAN.metas[l],h=hecho[l]/60,e=esperado[l]/60,dif=Math.round(h-e);
   return `<div class="pbar ${l}"><div class="ptop"><b>${l==='en'?'Inglés':'Alemán'} → ${meta.lvl}</b><span>${h.toFixed(1)} de ${meta.h} h</span></div>
   <div class="ptrack"><i class="pdone" style="width:${Math.min(100,h/meta.h*100)}%"></i><i class="pexp" style="left:${Math.min(100,e/meta.h*100)}%" title="Dónde deberías ir hoy"></i></div>
-  <span class="pnote">${hk<PLAN.inicio?'Empieza el lunes 14 de diciembre.':dif>=0?`Vas ${dif} h adelantada. ¡Bien!`:`Vas ${-dif} h por detrás de lo planeado. Recupera de a poco, sobre todo los sábados.`} Meta para el ${meta.por}.</span></div>`};
+  <span class="pnote">${hk<PLAN.inicio?'Empieza el lunes 11 de enero.':dif>=0?`Vas ${dif} h adelantada. ¡Bien!`:`Vas ${-dif} h por detrás de lo planeado. Recupera de a poco, sobre todo los sábados.`} Meta para el ${meta.por}.</span></div>`};
  const lw=planSem,dias=[...Array(7)].map((_,i)=>addD(lw,i)),exam=esExamen(lw);
  const cols=dias.map((d,i)=>{const k=dk(d),p=planDia(d),log=S.log[k]||{en:0,de:0},es=k===hk,pas=k<hk;
   const ok=l=>p[l].length&&(log[l]||0)>=minsDe(p[l]);
@@ -337,7 +337,7 @@ function renderPlan(){const hoy=new Date(),hk=dk(hoy),ini=pDate(PLAN.inicio),fin
   return `<div class="tf${fa.int?' int':''}${act?' act':''}" style="flex:${w.toFixed(2)}"><b>${esc(fa.n)}</b><span>${fmtC(a)} ${a.getFullYear()} – ${fmtC(b)} ${b.getFullYear()}</span>${fa.hito?`<em>${esc(fa.hito)}</em>`:''}</div>`}).join('');
  const pos=Math.max(0,Math.min(100,(Math.max(hoy,ini)-ini)/(fin-ini)*100));
  $('#v-plan').innerHTML=`<div class="plan2">
-  <header class="plhead"><div><span class="type">PLAN · 14 DIC 2026 → DIC 2028</span><h2>Mi plan hasta 2028</h2>
+  <header class="plhead"><div><span class="type">PLAN · 11 ENE 2027 → DIC 2028</span><h2>Mi plan hasta 2028</h2>
    <p>Unos 60 minutos al día, con veranos más intensos y semanas de exámenes ligeras. Si lo sigues, llegas a <b>inglés ${PLAN.metas.en.lvl}</b> y <b>alemán ${PLAN.metas.de.lvl}</b> con margen.</p></div>
    <div class="plcount"><b>${semanas}</b><span>semanas para la meta</span></div></header>
   <div class="plgrid">

@@ -139,7 +139,7 @@ var HIST = [
 // ---- Plan hasta diciembre de 2028 ----
 // Minutos por día (lunes a domingo). Cada bloque: [minutos, actividad, sección a la que lleva].
 var PLAN = {
- inicio:"2026-12-14", fin:"2028-12-17",
+ inicio:"2027-01-11", fin:"2028-12-17",
  metas:{en:{lvl:"B2", h:450, por:"bachiller (UCSUR)"}, de:{lvl:"B1", h:340, por:"egreso"}},
  semana:[
   {en:[[10,"Escuchar: historia del día","historias"],[30,"Hablar: escena + conversar","ruta"]], de:[[20,"Historia o escena","historias"]]},
@@ -150,11 +150,11 @@ var PLAN = {
   {en:[[40,"Series: un episodio dos veces","series"],[30,"Charla libre larga","conversar"]], de:[[30,"Nicos Weg o Easy German","series"]]},
   {en:[[20,"Repaso suave + banco de errores","tarjetas"]], de:[[20,"Repaso suave + historia corta","historias"]]}
  ],
- intensivo:{en:[10,"Extra de verano: historia nueva","historias"], de:[30,"Extra de verano: alemán intensivo","historias"]},
+ intensivo:{en:[10,"Extra de verano: historia nueva","historias"], de:[40,"Extra de verano: alemán intensivo","historias"]},
  examen:{en:[[15,"Mínimo: tarjetas + una frase en voz alta","tarjetas"]], de:[[10,"Mínimo: una historia corta","historias"]]},
  fases:[
-  {n:"Arranque", ini:"2026-12-14", fin:"2027-01-03", en:"Crear el hábito y destrabar el habla: responder con frases completas.", de:"Saludos, presentarte y las primeras escenas A1."},
-  {n:"Verano intensivo 1", ini:"2027-01-04", fin:"2027-03-28", int:true, en:"A2 sólido al hablar: sostener charlas de 5 minutos.", de:"A1 completo: entender y decir lo básico de un viaje.", hito:"Fin del verano: alemán A1"},
+  {n:"Arranque", ini:"2027-01-11", fin:"2027-01-24", en:"Crear el hábito y destrabar el habla: responder con frases completas.", de:"Saludos, presentarte y las primeras escenas A1."},
+  {n:"Verano intensivo 1", ini:"2027-01-25", fin:"2027-03-28", int:true, en:"A2 sólido al hablar: sostener charlas de 5 minutos.", de:"A1 completo: entender y decir lo básico de un viaje.", hito:"Fin del verano: alemán A1"},
   {n:"Ciclo 2027-1", ini:"2027-03-29", fin:"2027-07-25", en:"B1: contar, opinar y resolver problemas en una conversación.", de:"Avanzar hacia A2.", hito:"Julio 2027: inglés B1 (sin examen todavía)"},
   {n:"Ciclo 2027-2", ini:"2027-07-26", fin:"2027-12-19", en:"B1+ rumbo a B2: series sin subtítulos en español.", de:"A2 completo.", hito:"Diciembre 2027: alemán A2"},
   {n:"Verano intensivo 2", ini:"2028-01-03", fin:"2028-03-26", int:true, en:"B2: debatir, matices y práctica de examen.", de:"Empezar B1: conversaciones más largas."},
